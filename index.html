@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PC Smart Organizer</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* PRO WHITE UI VARIABLES */
+        :root {
+            --bg-color: #f8fafc;
+            --surface: #ffffff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-dark);
+        }
+
+        .container {
+            background-color: var(--surface);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .header-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        h1 { font-size: 1.8rem; margin-bottom: 8px; font-weight: 700; }
+        p.subtitle { color: var(--text-muted); margin-bottom: 30px; font-size: 0.95rem; line-height: 1.5; }
+
+        /* TABS UI */
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 5px;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .tab-btn:hover:not(.active) { color: var(--text-dark); }
+
+        /* TAB CONTENT */
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* BUTTONS */
+        .btn {
+            padding: 14px 28px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-3px); }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            margin-top: 15px;
+        }
+        .btn-success:hover { background: #059669; transform: translateY(-3px); }
+
+        /* STATS BOX */
+        .stats-box {
+            background-color: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: left;
+            display: none;
+        }
+
+        .stats-box h3 { font-size: 1.05rem; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; color: var(--text-dark); }
+        .item-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .item {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--surface); padding: 10px 15px;
+            border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; font-weight: 500;
+        }
+
+        /* LOADER */
+        .loader-container { display: none; margin: 30px 0; }
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: var(--primary);
+            border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* TOAST */
+        .toast {
+            position: fixed; bottom: 30px; right: 30px;
+            background-color: var(--text-dark); color: white;
+            padding: 16px 24px; border-radius: 12px;
+            transform: translateY(100px); opacity: 0;
+            transition: var(--transition); display: flex; align-items: center; gap: 12px; z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <i class="fa-solid fa-microchip header-icon"></i>
+        <h1>PC Smart Organizer</h1>
+        <p class="subtitle">Directly clean your computer's messy files and folders from the browser.</p>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('files')">
+                <i class="fa-solid fa-file-lines"></i> 1. Files Organizer
+            </button>
+            <button class="tab-btn" onclick="switchTab('folders')">
+                <i class="fa-solid fa-folder-tree"></i> 2. Folders Organizer
+            </button>
+        </div>
+
+        <!-- TAB 1: FILES ORGANIZER (Now Selects FILES) -->
+        <div id="filesTab" class="tab-content active">
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">
+                Select scattered files manually. The tool will read them and organize them into specific folders.
+            </p>
+            <button class="btn btn-primary" id="btnSelectFiles" onclick="selectMultiFiles()">
+                <i class="fa-regular fa-file-image"></i> Select Messy Files
+            </button>
+
+            <div class="stats-box" id="filesStatsBox">
+                <h3><i class="fa-solid fa-chart-pie" style="color:var(--primary);"></i> Selected Files:</h3>
+                <div class="item-list" id="filesList"></div>
+                <button class="btn btn-success" id="btnRunFiles" onclick="organizeSelectedFiles()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Save into Organized Folders
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 2: FOLDERS ORGANIZER (Selects FOLDERS) -->
+        <div id="foldersTab" class="tab-content">
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">
+                Select a main folder. This tool will clean its empty sub-folders and group the rest.
+            </p>
+            <button class="btn btn-primary" id="btnSelectFolders" onclick="selectFolderToClean()">
+                <i class="fa-solid fa-folder-open"></i> Select Folder to Clean
+            </button>
+
+            <div class="stats-box" id="foldersStatsBox">
+                <h3><i class="fa-solid fa-folder-minus" style="color:var(--danger);"></i> Folders Found:</h3>
+                <div class="item-list" id="foldersList"></div>
+                <button class="btn btn-success" id="btnRunFolders" onclick="runFoldersOrganizer()">
+                    <i class="fa-solid fa-broom"></i> Clean & Group Folders Now
+                </button>
+            </div>
+        </div>
+
+        <!-- GLOBAL LOADER -->
+        <div class="loader-container" id="loader">
+            <div class="spinner"></div>
+            <p id="loaderText" style="color: var(--text-muted); font-weight: 500;">Processing...</p>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast">
+        <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
+        <span id="toastMsg">Action Successful!</span>
+    </div>
+
+    <script>
+        // System variables
+        let selectedFileHandles = [];
+        let folderDirHandle = null;
+        let looseFolders = [];
+
+        // Tab Switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        // ==========================================
+        //         1. FILES ORGANIZER LOGIC
+        // ==========================================
+        async function selectMultiFiles() {
+            try {
+                // Show File Picker (Multiple Selection Allowed)
+                selectedFileHandles = await window.showOpenFilePicker({ multiple: true });
+                
+                let counts = { Images: 0, Documents: 0, Videos: 0, Softwares: 0, Others: 0 };
+                
+                selectedFileHandles.forEach(handle => {
+                    let ext = handle.name.split('.').pop().toLowerCase();
+                    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(ext)) counts.Images++;
+                    else if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt'].includes(ext)) counts.Documents++;
+                    else if (['mp4', 'mkv', 'avi'].includes(ext)) counts.Videos++;
+                    else if (['exe', 'msi', 'apk'].includes(ext)) counts.Softwares++;
+                    else counts.Others++;
+                });
+
+                document.getElementById('btnSelectFiles').style.display = 'none';
+                document.getElementById('filesStatsBox').style.display = 'block';
+                
+                let html = "";
+                for (const [cat, num] of Object.entries(counts)) {
+                    if (num > 0) html += `<div class="item"><b>${num}</b> ${cat}</div>`;
+                }
+                document.getElementById('filesList').innerHTML = html;
+
+            } catch (error) {
+                if(error.name !== 'AbortError') showToast("Error selecting files!");
+            }
+        }
+
+        async function organizeSelectedFiles() {
+            try {
+                // Ask user WHERE to save the organized folders
+                showToast("Please select a Folder to save the organized files.");
+                const destFolderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                
+                showLoader("Organizing your files into categories...");
+                let saved = 0;
+
+                for (let handle of selectedFileHandles) {
+                    let ext = handle.name.split('.').pop().toLowerCase();
+                    let category = "Others";
+                    
+                    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(ext)) category = "Images";
+                    else if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt'].includes(ext)) category = "Documents";
+                    else if (['mp4', 'mkv', 'avi'].includes(ext)) category = "Videos";
+                    else if (['exe', 'msi', 'apk'].includes(ext)) category = "Softwares";
+
+                    // Create Category Folder
+                    const catFolder = await destFolderHandle.getDirectoryHandle(category, { create: true });
+                    
+                    // Read file and write to new location
+                    const fileData = await handle.getFile();
+                    const newFileHandle = await catFolder.getFileHandle(handle.name, { create: true });
+                    const writable = await newFileHandle.createWritable();
+                    await writable.write(fileData);
+                    await writable.close();
+                    saved++;
+                }
+
+                hideLoader();
+                document.getElementById('filesStatsBox').innerHTML = `<h3 style="color:var(--success)"><i class="fa-solid fa-check-double"></i> Successfully Organized ${saved} Files!</h3><p style="font-size:0.9rem; color:var(--text-muted)">Your files have been categorized in the selected destination.</p>`;
+                showToast("Files Organizer Completed!");
+
+            } catch (error) {
+                if(error.name !== 'AbortError') {
+                    hideLoader();
+                    showToast("Permission denied or error occurred.");
+                }
+            }
+        }
+
+        // ==========================================
+        //         2. FOLDERS ORGANIZER LOGIC
+        // ==========================================
+        async function selectFolderToClean() {
+            try {
+                // Show Folder Picker
+                folderDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                looseFolders = [];
+                let emptyCount = 0;
+                let moveCount = 0;
+
+                for await (const entry of folderDirHandle.values()) {
+                    if (entry.kind === 'directory' && entry.name !== 'Organized_Workspaces') {
+                        let isEmpty = true;
+                        for await (const subEntry of entry.values()) { isEmpty = false; break; }
+                        
+                        if(isEmpty) emptyCount++;
+                        else moveCount++;
+                        
+                        looseFolders.push({ handle: entry, isEmpty: isEmpty });
+                    }
+                }
+
+                if (looseFolders.length === 0) {
+                    showToast("No sub-folders found to clean!");
+                    return;
+                }
+
+                document.getElementById('btnSelectFolders').style.display = 'none';
+                document.getElementById('foldersStatsBox').style.display = 'block';
+                document.getElementById('foldersList').innerHTML = `
+                    <div class="item" style="color: var(--danger)"><b>${emptyCount}</b> Empty (Will Delete)</div>
+                    <div class="item" style="color: var(--primary)"><b>${moveCount}</b> Folders (Will Group)</div>
+                `;
+            } catch (error) {
+                if(error.name !== 'AbortError') showToast("Permission required!");
+            }
+        }
+
+        async function copyDirectory(srcDirHandle, destDirHandle) {
+            for await (const [name, handle] of srcDirHandle.entries()) {
+                if (handle.kind === 'file') {
+                    const file = await handle.getFile();
+                    const newFileHandle = await destDirHandle.getFileHandle(name, { create: true });
+                    const writable = await newFileHandle.createWritable();
+                    await writable.write(file);
+                    await writable.close();
+                } else if (handle.kind === 'directory') {
+                    const newDestDir = await destDirHandle.getDirectoryHandle(name, { create: true });
+                    await copyDirectory(handle, newDestDir);
+                }
+            }
+        }
+
+        async function runFoldersOrganizer() {
+            showLoader("Cleaning empty folders and grouping the rest...");
+            let deleted = 0;
+            let grouped = 0;
+
+            const masterFolder = await folderDirHandle.getDirectoryHandle("Organized_Workspaces", { create: true });
+
+            for (let folder of looseFolders) {
+                try {
+                    if (folder.isEmpty) {
+                        await folderDirHandle.removeEntry(folder.handle.name, { recursive: true });
+                        deleted++;
+                    } else {
+                        const newSubFolder = await masterFolder.getDirectoryHandle(folder.handle.name, { create: true });
+                        await copyDirectory(folder.handle, newSubFolder);
+                        await folderDirHandle.removeEntry(folder.handle.name, { recursive: true });
+                        grouped++;
+                    }
+                } catch (e) { console.error(e); }
+            }
+
+            hideLoader();
+            document.getElementById('foldersStatsBox').innerHTML = `
+                <h3 style="color:var(--success)"><i class="fa-solid fa-check-double"></i> Folder Cleaned!</h3>
+                <p style="font-size:0.9rem; color:var(--text-muted)">Deleted ${deleted} empty folders.<br>Grouped ${grouped} folders into 'Organized_Workspaces'.</p>
+            `;
+            showToast("Folders Organizer Completed!");
+        }
+
+        // --- UTILS ---
+        function showLoader(text) {
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('loaderText').innerText = text;
+        }
+
+        function hideLoader() {
+            document.getElementById('loader').style.display = 'none';
+            document.querySelector('.tab-content.active').style.display = 'block';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
